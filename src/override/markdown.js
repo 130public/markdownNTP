@@ -554,7 +554,7 @@ function initMarkdown(notepad, saveCallback) {
       const offset = range.startOffset
 
       // Convert raw markdown on space after closing syntax
-      if (node.nodeType === Node.TEXT_NODE && isInEditMode) {
+      if (node.nodeType === Node.TEXT_NODE) {
         const { position, type } = getCursorMarkdownPositionAndType(notepad)
         if (position === 'after' && spaceConvertTypes.includes(type)) {
           e.preventDefault()
@@ -604,10 +604,8 @@ function initMarkdown(notepad, saveCallback) {
   })
 
   notepad.addEventListener("blur", () => {
-    if (isInEditMode) {
-      isInEditMode = false
-      currentEditingType = null
-      convertAllMarkdownInNotepad(notepad, saveCallback)
-    }
+    isInEditMode = false
+    currentEditingType = null
+    convertAllMarkdownInNotepad(notepad, saveCallback)
   })
 }

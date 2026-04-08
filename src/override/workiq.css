@@ -1,0 +1,297 @@
+/* WorkIQ Panel */
+
+/* View Toggle */
+.view-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  font-family: var(--fontStack);
+  font-size: 0.6rem;
+  margin-left: 0.25rem;
+}
+
+.toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--med);
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--fontStack);
+  font-size: inherit;
+  transition: color 0.15s ease;
+  text-decoration: none;
+}
+
+.toggle-btn.active {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.toggle-btn:hover:not(.active) {
+  color: var(--foreground);
+}
+
+.split::before {
+  content: "/";
+  color: var(--med);
+  pointer-events: none;
+}
+
+/* Panel */
+.workiq-panel {
+  display: none;
+  font-family: var(--fontStack);
+  padding-top: 1.5rem;
+  overflow-y: auto;
+  flex: 1 1 100%;
+  margin-bottom: 1.5rem;
+}
+
+/* Prompt */
+.workiq-prompt-area {
+  margin-bottom: 0.25rem;
+}
+
+.workiq-prompt {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--med);
+  color: var(--foreground);
+  font-family: var(--fontStack);
+  font-size: 0.85rem;
+  padding: 0.5rem 0.6rem;
+  resize: vertical;
+  min-height: 3rem;
+  border-radius: 3px;
+  outline: none;
+  line-height: 1.5;
+}
+
+.workiq-prompt.hidden {
+  display: none;
+}
+
+.workiq-prompt:focus {
+  border-color: var(--foreground);
+}
+
+/* Toolbar — fixed top-right corner */
+.workiq-toolbar {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  gap: 0.35rem;
+  z-index: 10;
+}
+
+.workiq-submit {
+  background: transparent;
+  color: var(--med);
+  border: 1px solid var(--med);
+  font-family: var(--fontStack);
+  font-size: 0.55rem;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 3px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.workiq-submit:hover {
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
+
+.workiq-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.workiq-combo-toggle {
+  background: transparent;
+  color: var(--med);
+  border: 1px solid var(--med);
+  font-size: 0.6rem;
+  padding: 0.25rem 0.35rem;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  line-height: 1;
+}
+
+.workiq-combo-toggle:hover {
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
+
+.workiq-combo-toggle.open {
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
+
+/* Suffix hint */
+.workiq-suffix {
+  font-size: 0.55rem;
+  color: var(--med);
+  margin-bottom: 1.5rem;
+  font-style: italic;
+}
+
+/* Response */
+.workiq-response {
+  line-height: 1.75;
+  min-height: 2rem;
+}
+
+.workiq-response h1,
+.workiq-response h2,
+.workiq-response h3,
+.workiq-response h4,
+.workiq-response h5,
+.workiq-response h6 {
+  font-weight: 700;
+  margin-top: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.workiq-response h1 { font-size: 1.8em; }
+.workiq-response h2 { font-size: 1.4em; }
+.workiq-response h3 { font-size: 1.15em; }
+.workiq-response h4 { font-size: 1em; }
+.workiq-response h5 { font-size: 0.9em; }
+.workiq-response h6 { font-size: 0.8em; color: var(--med); }
+
+.workiq-response p {
+  margin-bottom: 0.5rem;
+}
+
+.workiq-response ul,
+.workiq-response ol {
+  padding-left: 1.5em;
+  margin-bottom: 0.5rem;
+}
+
+.workiq-response li {
+  margin-bottom: 0.15rem;
+}
+
+.workiq-response blockquote {
+  padding-left: 1em;
+  border-left: 3px solid var(--med);
+  color: var(--med);
+  font-style: italic;
+  margin-bottom: 0.5rem;
+}
+
+.workiq-response a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--med);
+  text-underline-offset: 0.15em;
+}
+
+.workiq-response a:hover {
+  text-decoration-color: var(--foreground);
+}
+
+.workiq-response strong { font-weight: 700; }
+.workiq-response em { font-style: italic; }
+.workiq-response del { text-decoration: line-through; text-decoration-color: var(--med); }
+
+.workiq-response code {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+  background-color: var(--med);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+.workiq-response pre {
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+.workiq-response pre code {
+  display: block;
+  padding: 0.75rem;
+  line-height: 1.4;
+}
+
+.workiq-response hr {
+  border: none;
+  border-top: 1px solid var(--med);
+  margin: 1rem 0;
+}
+
+.workiq-loading {
+  color: var(--med);
+  font-style: italic;
+}
+
+.workiq-error {
+  color: #e55;
+}
+
+/* Setup UI */
+.workiq-setup {
+  line-height: 1.6;
+}
+
+.workiq-setup h3 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.workiq-setup ol {
+  padding-left: 1.5em;
+  margin-bottom: 0.75rem;
+}
+
+.workiq-setup li {
+  margin-bottom: 0.25rem;
+}
+
+.workiq-setup-prereqs {
+  font-size: 0.7rem;
+  color: var(--med);
+  margin-bottom: 1rem;
+}
+
+.workiq-setup-prereqs a {
+  color: var(--foreground);
+}
+
+.workiq-setup-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.workiq-setup-btn {
+  background: var(--foreground);
+  color: var(--background);
+  border: none;
+  font-family: var(--fontStack);
+  font-size: 0.7rem;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: opacity 0.15s ease;
+}
+
+.workiq-setup-btn:hover {
+  opacity: 0.85;
+}
+
+.workiq-setup-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.workiq-setup-btn-secondary {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--med);
+}

@@ -5,14 +5,17 @@
 // Which, I hope, you find in this toy
 
 // Check if we're running in a Chrome extension context
-const isExtension = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync
+const isExtension = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
 
 // Define global funcs
 function updateStore(storeKey, data) {
   if (isExtension) {
     let obj = {}
     obj[storeKey] = JSON.stringify(data)
-    chrome.storage.sync.set(obj)
+    chrome.storage.local.set(obj).catch(() => {
+      // Fallback to localStorage if storage fails
+      localStorage.setItem(storeKey, JSON.stringify(data))
+    })
   } else {
     // Fallback to localStorage for local development
     localStorage.setItem(storeKey, JSON.stringify(data))
@@ -21,10 +24,28 @@ function updateStore(storeKey, data) {
 
 function readStore(storeKey, cb) {
   if (isExtension) {
-    chrome.storage.sync.get(storeKey, (result) => {
+    chrome.storage.local.get(storeKey, (result) => {
       let d = null
 
       if (result[storeKey]) d = JSON.parse(result[storeKey])
+
+      // Migrate from sync if local is empty
+      if (!d || typeof d !== "object") {
+        chrome.storage.sync.get(storeKey, (syncResult) => {
+          if (syncResult[storeKey]) {
+            try { d = JSON.parse(syncResult[storeKey]) } catch (e) { d = null }
+            if (d && typeof d === "object") {
+              // Migrate to local and clear sync
+              updateStore(storeKey, d)
+              chrome.storage.sync.remove(storeKey).catch(() => {})
+              cb(d)
+              return
+            }
+          }
+          if (d && typeof d === "object") cb(d)
+        })
+        return
+      }
 
       // Make sure we got an object back, run callback
       if (typeof d === "object") cb(d)
@@ -151,12 +172,15 @@ function start(data) {
       ? "evening"
       : "afternoon"
 
-  let g = document.querySelector(".greeting")
+  let g = document.querySelector(".greeting-text")
   g.innerHTML = `Good ${broadTime}. It is ${timeString}.`
 
   // Set up the notepad
   let notepad = document.querySelector(".notepad")
   notepad.innerHTML = data["notepadContent"] || ''
+
+  // Convert any raw markdown that was saved unconverted
+  convertAllMarkdownInNotepad(notepad, () => saveNotepadContent(notepad, data))
 
   // Handle input for saving content
   notepad.addEventListener("input", (e) => {
@@ -185,6 +209,10 @@ function start(data) {
   }
 
   notepad.addEventListener("blur", (e) => {
+    // Ensure content is persisted when focus leaves the notepad
+    // (e.g. toggling to WorkIQ view) so listenerUpdate doesn't
+    // overwrite with stale storage data.
+    saveNotepadContent(notepad, data)
     if (storeListener) {
       clearInterval(storeListener)
     }
