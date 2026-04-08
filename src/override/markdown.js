@@ -480,6 +480,69 @@ function convertTextNodeMarkdown(textNode) {
   return { converted: false, element: null }
 }
 
+// --- Clipboard markdown conversion ---
+
+/**
+ * Converts a document fragment (from a selection) back to markdown syntax.
+ * Walks through child nodes, converting formatted elements using pattern definitions
+ * and preserving plain text nodes as-is.
+ */
+function htmlFragmentToMarkdown(fragment) {
+  const lines = []
+  let currentLine = ''
+
+  function processNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      currentLine += node.textContent
+      return
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+
+    // Check if this is a formatted element we recognize
+    const md = getMarkdownFromElement(node)
+    if (md !== null) {
+      currentLine += md
+      return
+    }
+
+    // Handle BR as line break
+    if (node.tagName === 'BR') {
+      lines.push(currentLine)
+      currentLine = ''
+      return
+    }
+
+    // Handle DIV/P as block containers (contenteditable wraps lines in divs)
+    if (node.tagName === 'DIV' || node.tagName === 'P') {
+      if (currentLine.length > 0 || lines.length > 0) {
+        lines.push(currentLine)
+        currentLine = ''
+      }
+      // Process children of the block
+      for (const child of node.childNodes) {
+        processNode(child)
+      }
+      return
+    }
+
+    // For any other elements, process their children
+    for (const child of node.childNodes) {
+      processNode(child)
+    }
+  }
+
+  for (const child of fragment.childNodes) {
+    processNode(child)
+  }
+
+  if (currentLine.length > 0) {
+    lines.push(currentLine)
+  }
+
+  return lines.join('\n')
+}
+
 // --- Init ---
 
 function initMarkdown(notepad, saveCallback) {
@@ -607,5 +670,33 @@ function initMarkdown(notepad, saveCallback) {
     isInEditMode = false
     currentEditingType = null
     convertAllMarkdownInNotepad(notepad, saveCallback)
+  })
+
+  // Copy as markdown syntax instead of rendered HTML
+  notepad.addEventListener("copy", (e) => {
+    const selection = window.getSelection()
+    if (!selection.rangeCount || selection.isCollapsed) return
+
+    const range = selection.getRangeAt(0)
+    const fragment = range.cloneContents()
+    const markdown = htmlFragmentToMarkdown(fragment)
+
+    e.preventDefault()
+    e.clipboardData.setData("text/plain", markdown)
+  })
+
+  // Cut as markdown syntax instead of rendered HTML
+  notepad.addEventListener("cut", (e) => {
+    const selection = window.getSelection()
+    if (!selection.rangeCount || selection.isCollapsed) return
+
+    const range = selection.getRangeAt(0)
+    const fragment = range.cloneContents()
+    const markdown = htmlFragmentToMarkdown(fragment)
+
+    e.preventDefault()
+    e.clipboardData.setData("text/plain", markdown)
+    range.deleteContents()
+    saveCallback()
   })
 }
