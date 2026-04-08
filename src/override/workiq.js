@@ -227,7 +227,6 @@
       )
     })
   }
-
   // --- Error classification and UI ---
   function handleWorkIQError(err) {
     const code = err.message
@@ -235,10 +234,6 @@
       responseEl.innerHTML = '<p class="workiq-error">Native messaging requires a Chrome/Edge extension context.</p>'
     } else if (code === 'NOT_INSTALLED') {
       showSetupUI()
-    } else if (code.includes('workiq') && code.includes('not recognized')) {
-      responseEl.innerHTML =
-        '<p class="workiq-error">WorkIQ CLI not found. Install it first:</p>' +
-        '<pre><code>npm install -g @microsoft/workiq\nworkiq accept-eula</code></pre>'
     } else {
       responseEl.innerHTML = '<p class="workiq-error">WorkIQ error: ' + escapeHtml(code) + '</p>'
     }
@@ -363,94 +358,92 @@
     a.click()
     URL.revokeObjectURL(url)
   }
-
   // The bridge JS is embedded here so the setup script is fully self-contained.
   function getBridgeJsContent() {
-    return [
-      'const { spawn } = require("child_process");',
-      'const path = require("path");',
-      '',
-      'function readMessage(callback) {',
-      '  let lenBuf = Buffer.alloc(0);',
-      '  process.stdin.on("readable", () => {',
-      '    if (lenBuf.length < 4) {',
-      '      const chunk = process.stdin.read(4 - lenBuf.length);',
-      '      if (!chunk) return;',
-      '      lenBuf = Buffer.concat([lenBuf, chunk]);',
-      '    }',
-      '    if (lenBuf.length < 4) return;',
-      '    const msgLen = lenBuf.readUInt32LE(0);',
-      '    const msgBuf = process.stdin.read(msgLen);',
-      '    if (!msgBuf) return;',
-      '    lenBuf = Buffer.alloc(0);',
-      '    try {',
-      '      callback(JSON.parse(msgBuf.toString("utf-8")));',
-      '    } catch (e) {',
-      '      sendMessage({ error: "Invalid JSON input" });',
-      '      process.exit(1);',
-      '    }',
-      '  });',
-      '}',
-      '',
-      'function sendMessage(obj) {',
-      '  const buf = Buffer.from(JSON.stringify(obj), "utf-8");',
-      '  const header = Buffer.alloc(4);',
-      '  header.writeUInt32LE(buf.length, 0);',
-      '  process.stdout.write(header);',
-      '  process.stdout.write(buf);',
-      '}',
-      '',
-      'function askWorkIQ(question) {',
-      '  return new Promise((resolve) => {',
-      '    const npmDir = path.join(process.env.APPDATA || "", "npm");',
-      '    const workiqCmd = path.join(npmDir, "workiq.cmd");',
-      '    const child = spawn(workiqCmd, ["ask", "-q", question], {',
-      '      timeout: 120000,',
-      '      shell: true,',
-      '      stdio: ["ignore", "pipe", "pipe"],',
-      '    });',
-      '',
-      '    let stdout = "";',
-      '    let stderr = "";',
-      '    child.stdout.on("data", (d) => (stdout += d));',
-      '    child.stderr.on("data", (d) => (stderr += d));',
-      '',
-      '    child.on("error", (err) => {',
-      '      resolve({ error: err.message.split("\\n")[0] });',
-      '    });',
-      '',
-      '    child.on("close", (code) => {',
-      '      if (code === 0) {',
-      '        resolve({ answer: stdout.trim() });',
-      '      } else {',
-      '        resolve({ error: (stderr.trim() || stdout.trim()).split("\\n")[0] || "workiq exited with code " + code });',
-      '      }',
-      '    });',
-      '  });',
-      '}',
-      '',
-      'readMessage(async (msg) => {',
-      '  // Fast ping — respond immediately without calling WorkIQ',
-      '  if (msg.ping) {',
-      '    sendMessage({ pong: true });',
-      '    process.exit(0);',
-      '    return;',
-      '  }',
-      '  if (!msg.question || typeof msg.question !== "string") {',
-      '    sendMessage({ error: "Missing or invalid question field" });',
-      '    process.exit(0);',
-      '    return;',
-      '  }',
-      '  if (msg.question.length > 2000) {',
-      '    sendMessage({ error: "Question too long (max 2000 chars)" });',
-      '    process.exit(0);',
-      '    return;',
-      '  }',
-      '  const result = await askWorkIQ(msg.question);',
-      '  sendMessage(result);',
-      '  process.exit(0);',
-      '});',
-    ].join('\n')
+    /* eslint-disable no-useless-escape */
+    return `const { spawn } = require("child_process");
+const path = require("path");
+
+function readMessage(callback) {
+  let lenBuf = Buffer.alloc(0);
+  process.stdin.on("readable", () => {
+    if (lenBuf.length < 4) {
+      const chunk = process.stdin.read(4 - lenBuf.length);
+      if (!chunk) return;
+      lenBuf = Buffer.concat([lenBuf, chunk]);
+    }
+    if (lenBuf.length < 4) return;
+    const msgLen = lenBuf.readUInt32LE(0);
+    const msgBuf = process.stdin.read(msgLen);
+    if (!msgBuf) return;
+    lenBuf = Buffer.alloc(0);
+    try {
+      callback(JSON.parse(msgBuf.toString("utf-8")));
+    } catch (e) {
+      sendMessage({ error: "Invalid JSON input" });
+      process.exit(1);
+    }
+  });
+}
+
+function sendMessage(obj) {
+  const buf = Buffer.from(JSON.stringify(obj), "utf-8");
+  const header = Buffer.alloc(4);
+  header.writeUInt32LE(buf.length, 0);
+  process.stdout.write(header);
+  process.stdout.write(buf);
+}
+
+function askWorkIQ(question) {
+  return new Promise((resolve) => {
+    const npmDir = path.join(process.env.APPDATA || "", "npm");
+    const workiqCmd = path.join(npmDir, "workiq.cmd");    const escaped = question.replace(/"/g, '\\\\"');
+    const fullCmd = '""' + workiqCmd + '" ask -q "' + escaped + '""';
+    const child = spawn(process.env.ComSpec || "cmd.exe", ["/c", fullCmd], {
+      timeout: 120000,
+      windowsVerbatimArguments: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+
+    child.on("error", (err) => {
+      resolve({ error: err.message.split("\\n")[0] });
+    });
+
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolve({ answer: stdout.trim() });
+      } else {
+        resolve({ error: (stderr.trim() || stdout.trim()).split("\\n")[0] || "workiq exited with code " + code });
+      }
+    });
+  });
+}
+
+readMessage(async (msg) => {
+  if (msg.ping) {
+    sendMessage({ pong: true });
+    process.exit(0);
+    return;
+  }
+  if (!msg.question || typeof msg.question !== "string") {
+    sendMessage({ error: "Missing or invalid question field" });
+    process.exit(0);
+    return;
+  }
+  if (msg.question.length > 2000) {
+    sendMessage({ error: "Question too long (max 2000 chars)" });
+    process.exit(0);
+    return;
+  }
+  const result = await askWorkIQ(msg.question);
+  sendMessage(result);
+  process.exit(0);
+});`
   }
   // --- Persist ---
   function saveWorkIQData() {
