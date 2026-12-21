@@ -1,10 +1,10 @@
 {
-  "name": "Lucid",
+  "name": "markdown NTP",
   "version": "1.2",
   "manifest_version": 3,
   "default_locale": "en",
   "description": "Replace your new tab page with a simple notepad.",
-  "homepage_url": "https://github.com/daneden/chrome-lucid",
+  "homepage_url": "https://github.com/jasonjgeiger/markdownNTP",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
